@@ -1,0 +1,32 @@
+name: Sync Upstream
+
+"on":
+  schedule:
+    - cron: '30 16 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: X
+
+      - name: Sync with upstream Repcz/Tool
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          ORIG_SHA=$(git rev-parse HEAD)
+          git remote add upstream https://github.com/Repcz/Tool.git
+          git fetch upstream X
+          git reset --hard upstream/X
+          git checkout "$ORIG_SHA" -- .github/workflows/sync-upstream.yml
+          git add .github/workflows/sync-upstream.yml
+          git commit -m "ci: keep sync-upstream workflow" || true
+          git push --force origin X
